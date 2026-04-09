@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agenda → Shopify HTML Converter</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Georgia', serif;
+    background: #f4f1eb;
+    color: #1a1a1a;
+    min-height: 100vh;
+  }
+
+  header {
+    background: #1c2b3a;
+    color: #fff;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  header h1 {
+    font-size: 18px;
+    font-weight: normal;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  header .badge {
+    background: #c8973a;
+    color: #fff;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-family: sans-serif;
+  }
+
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    height: calc(100vh - 60px);
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #d6cfc2;
+  }
+
+  .panel-header {
+    background: #fff;
+    border-bottom: 2px solid #1c2b3a;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .panel-header h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-family: sans-serif;
+    font-weight: 600;
+    color: #1c2b3a;
+  }
+
+  .panel-header .hint {
+    font-size: 11px;
+    color: #888;
+    font-family: sans-serif;
+  }
+
+  textarea {
+    flex: 1;
+    width: 100%;
+    border: none;
+    resize: none;
+    padding: 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+    background: #fdfbf8;
+    color: #222;
+    outline: none;
+  }
+
+  textarea::placeholder {
+    color: #aaa;
+    font-style: italic;
+  }
+
+  .output-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .output-area {
+    flex: 1;
+    overflow-y: auto;
+    background: #fdfbf8;
+  }
+
+  #htmlOutput {
+    flex: 1;
+    width: 100%;
+    border: none;
+    resize: none;
+    padding: 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    background: #fdfbf8;
+    color: #333;
+    outline: none;
+  }
+
+  .controls {
+    background: #fff;
+    border-top: 1px solid #d6cfc2;
+    padding: 12px 20px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  button {
+    font-family: sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 9px 18px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-primary {
+    background: #1c2b3a;
+    color: #fff;
+  }
+  .btn-primary:hover { background: #2d4259; }
+
+  .btn-secondary {
+    background: #c8973a;
+    color: #fff;
+  }
+  .btn-secondary:hover { background: #b07e2d; }
+
+  .btn-ghost {
+    background: transparent;
+    color: #555;
+    border: 1px solid #ccc;
+  }
+  .btn-ghost:hover { background: #f0ece4; }
+
+  .status {
+    font-size: 11px;
+    font-family: sans-serif;
+    color: #888;
+    margin-left: auto;
+  }
+
+  .status.ok { color: #2e7d32; }
+  .status.copied { color: #c8973a; font-weight: 600; }
+
+  /* Preview tab */
+  .tab-bar {
+    display: flex;
+    background: #f4f1eb;
+    border-bottom: 1px solid #d6cfc2;
+    flex-shrink: 0;
+  }
+
+  .tab {
+    padding: 10px 20px;
+    font-size: 11px;
+    font-family: sans-serif;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    color: #888;
+    background: none;
+    border-radius: 0;
+    transition: all 0.1s;
+  }
+
+  .tab.active {
+    color: #1c2b3a;
+    border-bottom-color: #1c2b3a;
+    background: #fff;
+  }
+
+  .tab-content { display: none; flex: 1; overflow-y: auto; }
+  .tab-content.active { display: flex; flex-direction: column; }
+
+  #previewFrame {
+    flex: 1;
+    border: none;
+    background: #fff;
+    padding: 0;
+  }
+
+  .preview-inner {
+    padding: 32px 40px;
+    font-family: Georgia, serif;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #1a1a1a;
+    max-width: 780px;
+  }
+
+  .preview-inner h3 {
+    font-size: 17px;
+    font-weight: bold;
+    margin: 24px 0 8px;
+    color: #1c2b3a;
+  }
+
+  .preview-inner p { margin: 8px 0; }
+  .preview-inner hr { border: none; border-top: 1px solid #ccc; margin: 20px 0; }
+  .preview-inner ul { margin: 8px 0 8px 24px; }
+  .preview-inner li { margin: 4px 0; }
+
+  .instructions {
+    background: #1c2b3a;
+    color: #b8c8d8;
+    font-family: sans-serif;
+    font-size: 11.5px;
+    line-height: 1.7;
+    padding: 14px 20px;
+    flex-shrink: 0;
+  }
+
+  .instructions strong { color: #fff; }
+
+  /* Splitter hint */
+  .resize-hint {
+    font-size: 10px;
+    color: #bbb;
+    font-family: sans-serif;
+    text-align: center;
+    padding: 4px;
+    background: #f4f1eb;
+    border-bottom: 1px solid #e0d9ce;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Agenda → Shopify Converter</h1>
+  <span class="badge">IIBLP</span>
+</header>
+
+<div class="main">
+  <!-- LEFT: Input -->
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Paste Word Content Here</h2>
+      <span class="hint">Plain text or pasted from Word</span>
+    </div>
+    <textarea id="inputText" placeholder="Paste your agenda here — straight from Word, plain text, or any mix.
+
+Example format:
+9:30 – 10:30   Session Title Here
+
+Description paragraph goes here.
+
+Moderator: Name (Organisation)
+Speakers: Name (Org); Name (Org)
+---
+10:30 – 11:15  Next Session Title
+..."></textarea>
+    <div class="controls">
+      <button class="btn-primary" onclick="convert()">Convert →</button>
+      <button class="btn-ghost" onclick="clearAll()">Clear</button>
+      <button class="btn-ghost" onclick="loadExample()">Load Example</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: Output -->
+  <div class="output-panel">
+    <div class="tab-bar">
+      <button class="tab active" onclick="switchTab('html')">HTML Output</button>
+      <button class="tab" onclick="switchTab('preview')">Preview</button>
+    </div>
+
+    <div class="tab-content active" id="tab-html">
+      <textarea id="htmlOutput" readonly placeholder="Converted Shopify HTML will appear here..."></textarea>
+      <div class="controls">
+        <button class="btn-secondary" onclick="copyHTML()">Copy HTML</button>
+        <button class="btn-ghost" onclick="downloadHTML()">Download</button>
+        <span class="status" id="copyStatus"></span>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-preview">
+      <div class="output-area">
+        <div class="preview-inner" id="previewContent"></div>
+      </div>
+    </div>
+
+    <div class="instructions">
+      <strong>How to use:</strong> Paste agenda from Word → Click Convert → Copy HTML → 
+      In Shopify, open the metafield in HTML/source mode → Select All → Paste. Done.
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelector(`[onclick="switchTab('${tab}')"]`).classList.add('active');
+  document.getElementById(`tab-${tab}`).classList.add('active');
+
+  if (tab === 'preview') {
+    const html = document.getElementById('htmlOutput').value;
+    document.getElementById('previewContent').innerHTML = html;
+  }
+}
+
+function convert() {
+  const raw = document.getElementById('inputText').value.trim();
+  if (!raw) return;
+
+  const html = parseAgenda(raw);
+  document.getElementById('htmlOutput').value = html;
+  document.getElementById('copyStatus').textContent = '✓ Ready to copy';
+  document.getElementById('copyStatus').className = 'status ok';
+}
+
+function parseAgenda(text) {
+  // Normalize line endings and clean up
+  const lines = text
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    // Remove Word smart quotes → straight
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    // Normalize dashes in time ranges
+    .replace(/\u2013|\u2014/g, '–')
+    .split('\n');
+
+  const blocks = [];
+  let current = [];
+
+  // Group lines into blocks separated by blank lines or --- dividers
+  for (let line of lines) {
+    const stripped = line.trim();
+    if (stripped === '' || stripped === '---' || stripped === '***' || stripped === '___') {
+      if (current.length > 0) {
+        blocks.push(current);
+        current = [];
+      }
+    } else {
+      current.push(stripped);
+    }
+  }
+  if (current.length > 0) blocks.push(current);
+
+  // Time pattern: starts with digits and a time range
+  const timePattern = /^(\d{1,2}[:\.]\d{2}|\d{1,2}:\d{2}|\d{1,2}h\d{2}|\d{1,2}\s*[–\-]\s*\d{1,2}[:\.]\d{2}|\d{1,2}:\d{2}\s*[–\-]\s*\d{1,2}[:\.]\d{2}|\d{1,2}:\d{2}\s*[–\-]\s*\d{1,2}[:\.]\d{2})/;
+  // Broader: line starts with time-like pattern
+  const sessionLine = /^(\d{1,2}[:.]\d{2}[\s\u2013\-–]+\d{1,2}[:.]\d{2}|^\d{1,2}[:.]\d{2})\s+(.+)/;
+  // Just a time without range (e.g. "17:00  Closing")
+  const simpleTime = /^(\d{1,2}[:.]\d{2}(?:\s*[–\-]\s*\d{1,2}[:.]\d{2})?)\s{2,}(.+)/;
+
+  const htmlParts = [];
+
+  // Disclaimer line check
+  const isDisclaimer = (line) => /subject to change|draft agenda/i.test(line);
+
+  // Speaker/moderator line check  
+  const isSpeakerLine = (line) => /^(moderator|speakers?|panell?ists?|possible)[:\s]/i.test(line);
+
+  // Bullet line check (starts with -, *, •, or is in a bullet block)
+  const isBullet = (line) => /^[-•*]\s+/.test(line) || /^\u2022\s+/.test(line);
+
+  // Remove markdown blockquote indicators
+  const cleanLine = (line) => line.replace(/^>\s*/, '').trim();
+
+  let firstSession = true;
+
+  for (let block of blocks) {
+    // Skip empty blocks
+    if (block.length === 0) continue;
+
+    const firstLine = cleanLine(block[0]);
+
+    // Skip title lines (all caps, short, no time)
+    if (/^\d{4}\s+\w+/.test(firstLine) && !simpleTime.test(firstLine)) continue;
+    if (/^#/.test(firstLine)) continue; // markdown headers
+    if (isDisclaimer(firstLine)) {
+      htmlParts.push('<p><em><small>Event speakers and program agenda topics are subject to change</small></em></p>');
+      continue;
+    }
+
+    // Try to match as a session block
+    const timeMatch = firstLine.match(/^(\d{1,2}[:.]\d{2}(?:\s*[–\-–]\s*\d{1,2}[:.]\d{2})?)\s{2,}(.+)/) ||
+                      firstLine.match(/^(\d{1,2}[:.]\d{2}(?:\s*[–\-–]\s*\d{1,2}[:.]\d{2})?)\s+(.+)/);
+
+    if (timeMatch) {
+      // It's a session
+      if (!firstSession) {
+        htmlParts.push('<hr>');
+      }
+      firstSession = false;
+
+      const timeStr = timeMatch[1].trim();
+      const titleStr = timeMatch[2].trim()
+        .replace(/^#+\s*/, '') // remove markdown #
+        .replace(/^[""]|[""]$/g, ''); // remove surrounding quotes
+
+      // Format time with en-dash
+      const formattedTime = timeStr.replace(/\s*[-\u2013\u2014]\s*/, ' – ');
+
+      htmlParts.push(`<h3>${escHtml(formattedTime)}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${escHtml(titleStr)}</h3>`);
+
+      // Process remaining lines in block
+      const restLines = block.slice(1).map(cleanLine).filter(l => l.length > 0);
+      processBodyLines(restLines, htmlParts);
+
+    } else {
+      // It's a body block (description, bullets, speakers) belonging to previous session
+      const cleaned = block.map(cleanLine).filter(l => l.length > 0);
+      processBodyLines(cleaned, htmlParts);
+    }
+  }
+
+  return htmlParts.join('\n');
+}
+
+function processBodyLines(lines, htmlParts) {
+  let i = 0;
+  let inBulletList = false;
+
+  while (i < lines.length) {
+    let line = lines[i];
+
+    // Skip markdown headers that sneak in
+    line = line.replace(/^#+\s*/, '');
+    if (!line) { i++; continue; }
+
+    const isBulletLine = /^[-•*\u2022]\s+/.test(line);
+    const isSpeakerOrMod = /^(moderator|speakers?|panell?ists?|possible)[:\s]/i.test(line);
+
+    if (isBulletLine) {
+      if (!inBulletList) {
+        htmlParts.push('<ul>');
+        inBulletList = true;
+      }
+      const bulletText = line.replace(/^[-•*\u2022]\s+/, '').trim();
+      htmlParts.push(`  <li>${formatInline(bulletText)}</li>`);
+    } else {
+      if (inBulletList) {
+        htmlParts.push('</ul>');
+        inBulletList = false;
+      }
+
+      if (isSpeakerOrMod) {
+        // Bold the label, rest is normal
+        const colonIdx = line.indexOf(':');
+        const label = line.substring(0, colonIdx + 1);
+        const rest = line.substring(colonIdx + 1).trim();
+        htmlParts.push(`<p><strong>${escHtml(label)}</strong> ${escHtml(rest)}</p>`);
+      } else if (line.trim()) {
+        htmlParts.push(`<p>${formatInline(line)}</p>`);
+      }
+    }
+
+    i++;
+  }
+
+  if (inBulletList) {
+    htmlParts.push('</ul>');
+  }
+}
+
+function formatInline(text) {
+  // Handle italic (case names, etc.) - markdown *text* or _text_
+  text = escHtml(text);
+  text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  text = text.replace(/_([^_]+)_/g, '<em>$1</em>');
+  // Handle bold **text**
+  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  return text;
+}
+
+function escHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    // Re-allow em/en dashes through as entities
+    .replace(/–/g, '&ndash;')
+    .replace(/—/g, '&mdash;')
+    .replace(/"/g, '&ldquo;')
+    .replace(/"/g, '&rdquo;')
+    .replace(/'/g, '&rsquo;');
+}
+
+function copyHTML() {
+  const output = document.getElementById('htmlOutput');
+  output.select();
+  document.execCommand('copy');
+  const status = document.getElementById('copyStatus');
+  status.textContent = '✓ Copied to clipboard!';
+  status.className = 'status copied';
+  setTimeout(() => {
+    status.textContent = '';
+    status.className = 'status';
+  }, 3000);
+}
+
+function downloadHTML() {
+  const html = document.getElementById('htmlOutput').value;
+  if (!html) return;
+  const blob = new Blob([html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'shopify_agenda.html';
+  a.click();
+}
+
+function clearAll() {
+  document.getElementById('inputText').value = '';
+  document.getElementById('htmlOutput').value = '';
+  document.getElementById('copyStatus').textContent = '';
+  document.getElementById('previewContent').innerHTML = '';
+}
+
+function loadExample() {
+  document.getElementById('inputText').value = `2025 London ATFCP FinCrime – Draft Agenda
+
+Tuesday, 30 September
+
+8:45 – 9:15  Registration & Check-In
+
+9:15 – 9:30  Welcome, Introductions & Framing: Michael BYRNE (IIBLP)
+
+9:30 – 10:30  ECCTA: "Failure to Prevent Fraud" and Corporate Liability
+
+With the new corporate offence now in force, large organisations face strict liability for fraud committed by employees, subsidiaries, or agents. This session examines the scope of the law, what "reasonable procedures" look like in practice, and how firms can mitigate both criminal and reputational risk.
+
+Moderator: 
+Speakers: Alan WARD (Stephenson Harwood); Justin McClelland (Stephenson Harwood); Priya GIULIANI (Consultant); Tom LITTLECHILD (Wells Fargo)
+
+---
+10:30 – 11:15  The Coming Storm in Sanctions Compliance
+
+Sanctions compliance teams are bracing for more complexity, faster enforcement, and sharper technology from both sides.
+
+Moderator: Neil CHANTRY (Consultant)
+Speakers: Sue MILLAR (Stephenson Harwood); David CUCKNEY (ICC IMB); Michael BYRNE (IIBLP)
+
+---
+11:15 – 11:45  Coffee & Networking Break
+
+---
+14:00 – 15:00  Deals Gone Dark: FinCrime and Sanctions Disputes
+
+This session unpacks recent court decisions. Coverage includes:
+
+- *DMF v. DMG* [Singapore] (charterparty arrangement with email evidence)
+- *BCP v. CAO* (Singapore Court dismisses Issuer's appeal)
+- *White Rock Insurance v. China Construction Bank* (forged LCs totaling nearly USD 2 Billion)
+
+Moderator: Neil CHANTRY (Consultant)
+Speakers: Lorna STRONG (LSE); Geoff WYNNE (Sullivan & Worcester); Ron van STATEN (ING)
+
+---
+17:00  Closing`;
+  convert();
+}
+</script>
+</body>
+</html>
